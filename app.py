@@ -126,10 +126,31 @@ def main():
         step=1000
     )
 
+    utilities = st.number_input(
+        "光熱・水道費",
+        min_value=0,
+        value=15000,
+        step=1000
+    )
+
+    transport = st.number_input(
+        "交通費",
+        min_value=0,
+        value=5000,
+        step=1000
+    )
+
     communication = st.number_input(
         "通信費",
         min_value=0,
         value=8000,
+        step=1000
+    )
+
+    insurance = st.number_input(
+        "保険料",
+        min_value=0,
+        value=5000,
         step=1000
     )
 
@@ -150,7 +171,10 @@ def main():
     user_expense = (
         rent
         + food_cost
+        + utilities
+        + transport
         + communication
+        + insurance
         + medical
         + entertainment
     )
@@ -236,6 +260,16 @@ def main():
                 f"{saving:,.0f} 円"
             )
 
+            if income_total > 0:
+                saving_rate = saving / income_total * 100
+            else:
+                saving_rate = 0
+
+            st.metric(
+                "貯蓄率",
+                f"{saving_rate:.1f}%"
+            )
+
         st.subheader("診断結果")
 
         if income_total > 0:
@@ -265,25 +299,112 @@ def main():
 
             st.success(
                 "健全な家計状況です。"
-            )
-
-        food_avg = predictions["food"]
-        
-        diff = food_cost - food_avg
+            )        
         
         st.subheader("全国平均との差")
         
-        if diff > 0:
-        
-            st.warning(
-                f"食費は全国平均より {diff:,.0f} 円高いです。"
+        comparison_data = [
+        {
+            "項目": "食費",
+            "あなた": food_cost,
+            "全国予測": predictions["food"],
+            "差額": food_cost - predictions["food"]
+        },
+        {
+            "項目": "光熱・水道",
+            "あなた": utilities,
+            "全国予測": predictions["utilities"],
+            "差額": utilities - predictions["utilities"]
+        },
+        {
+            "項目": "医療・保険",
+            "あなた": medical + insurance,
+            "全国予測": predictions["medical"],
+            "差額": medical - predictions["medical"]
+        },
+        {
+            "項目": "交通・通信",
+            "あなた": transport + communication,
+            "全国予測": predictions["transport_comm"],
+            "差額": (transport + communication)
+                    - predictions["transport_comm"]
+        },
+        {
+            "項目": "娯楽費",
+            "あなた": entertainment,
+            "全国予測": predictions["entertainment"],
+            "差額": entertainment - predictions["entertainment"]
+        }
+        ]
+
+        comparison_df = pd.DataFrame(comparison_data)
+
+        st.dataframe(
+            comparison_df,
+            use_container_width=True
+        )
+
+        score = 100
+
+        if saving_rate < 0.2:
+            score -= 20
+
+        if food_cost > predictions["food"] * 1.2:
+            score -= 10
+
+        if utilities > predictions["utilities"] * 1.2:
+            score -= 10
+
+        if (transport + communication) > predictions["transport_comm"] * 1.2:
+            score -= 10
+
+        st.subheader("家計スコア")
+
+        st.metric(
+            "スコア",
+            f"{score}/100"
+        )
+
+        st.subheader("家計改善アドバイス")
+
+        advice = []
+
+        if food_cost > predictions["food"] * 1.2:
+            advice.append(
+                "食費が全国平均より高い傾向があります。外食費や食品購入費を見直してみましょう。"
             )
-        
-        else:
-        
+
+        if communication > 10000:
+            advice.append(
+                "通信費が高めです。格安SIMやプラン変更で削減できる可能性があります。"
+            )
+        if utilities > predictions["utilities"] * 1.2:
+            advice.append(
+                "光熱・水道費が全国平均より高めです。電気料金プランや水道使用量を見直してみましょう。"
+            )
+
+        if (transport + communication) > predictions["transport_comm"] * 1.2:
+            advice.append(
+                "交通・通信費が高めです。定期券や通信契約の見直しで改善できる可能性があります。"
+            )
+
+        if (medical + insurance) > predictions["medical"] * 1.5:
+            advice.append(
+                "医療・保険関連支出が平均を上回っています。保険契約内容の確認をおすすめします。"
+            )
+
+        if entertainment > predictions["entertainment"] * 1.3:
+            advice.append(
+                "娯楽費が平均を上回っています。サブスクや趣味支出の見直しを検討してください。"
+            )
+
+        if len(advice) == 0:
             st.success(
-                f"食費は全国平均より {abs(diff):,.0f} 円低いです。"
+                "大きな改善ポイントは見つかりませんでした。現在の支出バランスは良好です。"
             )
+        else:
+            for item in advice:
+                st.info(item)
 
 
 if __name__ == "__main__":
