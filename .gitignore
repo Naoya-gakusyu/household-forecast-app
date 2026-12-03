@@ -1,5 +1,6 @@
 # CSV data
 *.csv
+!data/processed/training_dataset.csv
 
 # Python
 __pycache__/
