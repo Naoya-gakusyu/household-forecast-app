@@ -96,15 +96,82 @@ def main():
 
     st.divider()
 
+    st.header("家計入力")
+
+    salary = st.number_input(
+        "給与",
+        min_value=0,
+        value=300000,
+        step=1000
+    )
+
+    other_income = st.number_input(
+        "副収入",
+        min_value=0,
+        value=0,
+        step=1000
+    )
+
+    rent = st.number_input(
+        "家賃",
+        min_value=0,
+        value=70000,
+        step=1000
+    )
+
+    food_cost = st.number_input(
+        "食費",
+        min_value=0,
+        value=60000,
+        step=1000
+    )
+
+    communication = st.number_input(
+        "通信費",
+        min_value=0,
+        value=8000,
+        step=1000
+    )
+
+    medical = st.number_input(
+        "医療費",
+        min_value=0,
+        value=5000,
+        step=1000
+    )
+
+    entertainment = st.number_input(
+        "娯楽費",
+        min_value=0,
+        value=20000,
+        step=1000
+    )
+
+    user_expense = (
+        rent
+        + food_cost
+        + communication
+        + medical
+        + entertainment
+    )
+    
+    income_total = salary + other_income
+    
+    saving = income_total - user_expense
+
     if st.button("翌月予測を実行"):
 
         total = 0
 
         results = []
 
+        predictions = {}
+
         for key, label in TARGET_COLUMNS.items():
 
             pred = predict_category(df, key)
+
+            predictions[key] = pred
 
             total += pred
 
@@ -145,6 +212,78 @@ def main():
         st.bar_chart(
             result_df.set_index("カテゴリ")
         )
+
+
+        st.subheader("貯蓄予測")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.metric(
+                "総収入",
+                f"{income_total:,.0f} 円"
+            )
+
+        with col2:
+            st.metric(
+                "総支出",
+                f"{user_expense:,.0f} 円"
+            )
+
+        with col3:
+            st.metric(
+                "予測貯蓄",
+                f"{saving:,.0f} 円"
+            )
+
+        st.subheader("診断結果")
+
+        if income_total > 0:
+            saving_rate = saving / income_total
+        else:
+            saving_rate = 0
+
+        if saving < 0:
+
+            st.error(
+                "赤字予測です。支出の見直しが必要です。"
+            )
+
+        elif saving_rate < 0.1:
+
+            st.warning(
+                "貯蓄率が低めです。固定費の削減を検討してください。"
+            )
+
+        elif saving_rate < 0.2:
+
+            st.info(
+                "標準的な家計状況です。"
+            )
+
+        else:
+
+            st.success(
+                "健全な家計状況です。"
+            )
+
+        food_avg = predictions["food"]
+        
+        diff = food_cost - food_avg
+        
+        st.subheader("全国平均との差")
+        
+        if diff > 0:
+        
+            st.warning(
+                f"食費は全国平均より {diff:,.0f} 円高いです。"
+            )
+        
+        else:
+        
+            st.success(
+                f"食費は全国平均より {abs(diff):,.0f} 円低いです。"
+            )
 
 
 if __name__ == "__main__":
