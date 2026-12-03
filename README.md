@@ -1,24 +1,31 @@
-家計支出予測アプリ
-概要
-総務省家計調査データを利用して、 翌月の家計支出を予測するWebアプリです。
 
-使用技術
-Python
-Pandas
-Scikit-learn
-Streamlit
-Plotly
-モデル
+# 家計診断支援アプリ
+## 概要
+総務省家計調査データを利用し、翌月の支出予測と家計診断を行うWebアプリです。
+
+## 使用技術
+- Python
+- Pandas
+- Scikit-learn
+- Streamlit
+- Plotly
+
+## 機械学習モデル
 RandomForestRegressor
 
-評価
-MAEで評価
+## 主な機能
+- 翌月支出予測
+- 全国平均との比較
+- 貯蓄率算出
+- 家計改善アドバイス
 
-移動平均法との比較を実施
-
-実行方法
+## 実行方法
 pip install -r requirements.txt
+
 python src/make_dataset.py
+
 python src/train.py
+
 python src/evaluate.py
+
 python -m streamlit run app.py
