@@ -2,11 +2,11 @@ import pandas as pd
 import joblib
 from pathlib import Path
 
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error
 
 
 DATA_FILE = Path("data/processed/training_dataset.csv")
-MODEL_DIR = Path("models")
 
 TARGET_COLUMNS = [
     "food",
@@ -32,25 +32,38 @@ def create_features(series):
 
 def evaluate_category(df, target):
 
-    X = create_features(df[target])
+    features = create_features(df[target])
 
     dataset = pd.concat(
-        [df[["month"]], X, df[target]],
+        [df[["month"]], features, df[target]],
         axis=1
     ).dropna()
 
-    train_mask = dataset["month"] < "2025-01"
-    test_mask = dataset["month"] >= "2025-01"
+    train_df = dataset[
+        dataset["month"] < "2025-01"
+    ]
+    test_df = dataset[
+        dataset["month"] >= "2025-01"
+    ]
 
-    train_df = dataset[train_mask]
-    test_df = dataset[test_mask]
+    X_train = train_df[
+        ["lag1", "lag2", "lag3"]
+    ]
+    y_train = train_df[target]
 
     X_test = test_df[["lag1", "lag2", "lag3"]]
     y_test = test_df[target]
 
-    model_path = MODEL_DIR / f"{target}_model.pkl"
+    # 評価専用モデルを学習
+    model = RandomForestRegressor(
+        n_estimators=100,
+        random_state=42
+    )
 
-    model = joblib.load(model_path)
+    model.fit(
+        X_train,
+        y_train
+    )
 
     # RandomForest予測
     y_pred = model.predict(X_test)
@@ -72,20 +85,34 @@ def evaluate_category(df, target):
         baseline_pred
     )
 
-    return rf_mae, baseline_mae
+    improvement = (
+        (baseline_mae - rf_mae)
+        / baseline_mae
+        * 100
+    )
+
+    return (
+        rf_mae,
+        baseline_mae,
+        improvement
+    )
 
 
 def main():
 
     df = pd.read_csv(DATA_FILE)
 
-    print("=" * 60)
-    print("Model Evaluation")
-    print("=" * 60)
+    print("=" * 70)
+    print("Evaluation (Train: ~2024-12 / Test: 2025-01~)")
+    print("=" * 70)
 
     for target in TARGET_COLUMNS:
 
-        rf_mae, baseline_mae = evaluate_category(
+        (
+            rf_mae,
+            baseline_mae,
+            improvement 
+        ) = evaluate_category(
             df,
             target
         )
@@ -96,14 +123,22 @@ def main():
             f"{rf_mae:.2f}"
         )
 
-        print(
-            f"MovingAvg MAE    : "
-            f"{baseline_mae:.2f}"
-        )
+        if improvement > 0:
 
-        if rf_mae < baseline_mae:
+            print(
+                f"Improvement      : "
+                f"{improvement:.2f}%"
+            )
+
             print("Result           : RF Wins")
+
         else:
+
+            print(
+                f"Degradation      : "
+                f"{abs(improvement):.2f}%"
+            )
+
             print("Result           : Baseline Wins")
 
 
